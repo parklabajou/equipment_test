@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아주대학교 연구장비 운영일지 시스템</title>
+  <!-- Pretendard 웹폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (xlsx) CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+      letter-spacing: -0.015em;
+    }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 4px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 상단 헤더 ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-[72px] py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+      <!-- 좌측: 아주대학교 AU 1973 로고 & 사업단명 -->
+      <button type="button" id="brandLogoHome" class="flex items-center gap-3.5 min-w-0 shrink text-left focus:outline-none">
+        <div class="flex flex-col items-center justify-center shrink-0 select-none">
+          <svg width="58" height="30" viewBox="0 0 116 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="block">
+            <!-- A -->
+            <path d="M22 4H42L56 50H39L32 25L25 50H8L22 4Z" fill="#005BAC"/>
+            <!-- U -->
+            <path d="M62 4H79V30C79 35.5 82 38.5 86 38.5C90 38.5 93 35.5 93 30V4H110V31C110 46 100 53 86 53C72 53 62 46 62 31V4Z" fill="#005BAC"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-[0.28em] pl-[0.28em] leading-none text-[#005BAC] mt-0.5 text-center">1973</span>
+        </div>
+        <span class="h-8 w-px bg-slate-200 shrink-0" aria-hidden="true"></span>
+        <div class="min-w-0 flex flex-col justify-center">
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight whitespace-nowrap">AI-바이오의약품 인재양성사업단</div>
+          <div class="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight truncate">AI-Biopharmaceutical Education and Training Project Group</div>
+        </div>
+      </button>
+
+      <!-- 우측: 네비게이션 버튼 -->
+      <nav class="flex items-center gap-1 sm:gap-2 shrink-0 whitespace-nowrap w-full sm:w-auto">
+        <button id="navReserveBtn" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 hover:text-[#003876] shrink-0 whitespace-nowrap">
+          예약 현황
+        </button>
+        <button id="navUserBtn" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-[#003876] text-white shrink-0 whitespace-nowrap">
+          운영일지 작성
+        </button>
+        <button id="navAdminBtn" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 hover:text-[#003876] shrink-0 whitespace-nowrap">
+          관리자 페이지
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 콘텐츠 ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== 1. 이용자 폼 화면 ==================== -->
+    <section id="userView" class="fade-in space-y-6">
+
+      <!-- 메인 배너 (Solid #003876 Ajou Navy) -->
+      <div class="rounded-xl bg-[#003876] text-white p-6 sm:p-7 shadow-sm">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">연구시설장비 운영일지 작성</h1>
+        <p class="text-sm text-blue-100 mt-1.5">
+          장비를 선택하면 사진, 모델명, 설치장소, 도입년도, 자산번호 및 NFEC 등록번호가 자동으로 입력됩니다. (<span class="font-bold text-white">*</span> 필수 입력 항목)
+        </p>
+      </div>
+
+      <!-- 운영일지 폼 -->
+      <form id="logForm" class="space-y-6" novalidate>
+
+        <!-- 카드 1: 장비 기본 정보 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+            <span class="w-1 h-5 rounded-full bg-[#003876] inline-block shrink-0"></span>
+            <svg class="w-5 h-5 text-[#003876] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5" />
+            </svg>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">장비 기본 정보</h2>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- 장비명 & 세부 장비 선택 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div id="equipmentSelectCol" class="md:col-span-2">
+                <label for="equipmentSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  장비명 <span class="text-blue-600">*</span>
+                </label>
+                <select id="equipmentSelect" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 장비를 선택하세요 --</option>
+                </select>
+              </div>
+
+              <div id="subUnitWrap" class="hidden">
+                <label for="subUnitSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  세부 장비 선택 <span class="text-blue-600">*</span>
+                </label>
+                <select id="subUnitSelect"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 세부 장비를 선택하세요 --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 장비 미리보기 카드 -->
+            <div id="devicePreviewCard" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 flex flex-col sm:flex-row gap-5 items-center sm:items-stretch">
+              <div class="w-full sm:w-52 h-40 rounded-lg bg-white border border-slate-200 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+                <img id="previewEquipmentImg" src="" alt="장비 미리보기" class="w-full h-full object-contain p-2" />
+              </div>
+              <div class="flex-1 flex flex-col justify-center min-w-0 w-full space-y-2.5">
+                <div>
+                  <h3 id="previewNameKo" class="text-base font-bold text-slate-900">-</h3>
+                  <p id="previewNameEn" class="text-xs text-slate-500 mt-0.5">-</p>
+                </div>
+                <dl class="flex flex-col gap-1.5 pt-2.5 border-t border-slate-200 text-xs sm:text-sm">
+                  <div class="flex items-center gap-3">
+                    <dt class="w-16 font-semibold text-slate-500 shrink-0">모델명</dt>
+                    <dd id="specModelText" class="font-semibold text-slate-800 truncate">-</dd>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <dt class="w-16 font-semibold text-slate-500 shrink-0">설치장소</dt>
+                    <dd id="specLocationText" class="font-semibold text-slate-800 truncate">-</dd>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <dt class="w-16 font-semibold text-slate-500 shrink-0">도입년도</dt>
+                    <dd id="specIntroYearText" class="font-semibold text-slate-800 truncate">-</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <!-- 자산번호 & NFEC 등록번호 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="assetNoInput" class="block text-sm font-semibold text-slate-700 mb-1.5">자산번호</label>
+                <input type="text" id="assetNoInput" readonly placeholder="장비 선택 시 자동 입력"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-600 focus:outline-none" />
+              </div>
+              <div>
+                <label for="nfecNoInput" class="block text-sm font-semibold text-slate-700 mb-1.5">NFEC 등록번호</label>
+                <input type="text" id="nfecNoInput" readonly placeholder="장비 선택 시 자동 입력"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-600 focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- 담당교수 & 작성자명 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="professorName" class="block text-sm font-semibold text-slate-700 mb-1.5">담당교수</label>
+                <input type="text" id="professorName" readonly placeholder="장비 선택 시 자동 입력"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-600 focus:outline-none" />
+              </div>
+              <div>
+                <label for="writerName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  작성자명 <span class="text-blue-600">*</span>
+                </label>
+                <input type="text" id="writerName" required placeholder="연구시설장비를 직접 운영하여 일지를 작성하는자(전담운영인력 등)"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 카드 2: 이용일시 (장비가동시간) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+            <span class="w-1 h-5 rounded-full bg-[#003876] inline-block shrink-0"></span>
+            <svg class="w-5 h-5 text-[#003876] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">이용일시 (장비가동시간)</h2>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="startDateTime" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  사용 시작 일시 <span class="text-blue-600">*</span>
+                </label>
+                <input type="datetime-local" id="startDateTime" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+              <div>
+                <label for="endDateTime" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  사용 종료 일시 <span class="text-blue-600">*</span>
+                </label>
+                <input type="datetime-local" id="endDateTime" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div>
+                <span class="block text-sm font-semibold text-slate-700 mb-1.5">총 가동시간 (자동 계산)</span>
+                <div class="w-full h-11 px-3.5 rounded-lg border border-blue-200 bg-blue-50/50 flex items-center justify-between">
+                  <span id="calculatedHoursDisplay" class="text-sm font-bold text-[#003876]">0.00 시간</span>
+                  <span class="text-xs text-slate-500">시작~종료 기준</span>
+                </div>
+                <p id="timeErrorText" class="hidden mt-1.5 text-xs font-semibold text-rose-600">
+                  종료 일시는 시작 일시보다 나중이어야 합니다.
+                </p>
+              </div>
+              <div>
+                <label for="usageCategory" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  사용구분 <span class="text-blue-600">*</span>
+                </label>
+                <select id="usageCategory" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 사용구분을 선택하세요 --</option>
+                  <option value="교육">교육</option>
+                  <option value="분석">분석</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 카드 3: 이용자 및 활용 세부 정보 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+            <span class="w-1 h-5 rounded-full bg-[#003876] inline-block shrink-0"></span>
+            <svg class="w-5 h-5 text-[#003876] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">이용자 및 활용 세부 정보</h2>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- 소속 & 이용기관유형 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="userAffiliationSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  소속 <span class="text-blue-600">*</span>
+                </label>
+                <select id="userAffiliationSelect" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 소속을 선택하세요 --</option>
+                  <option value="아주대학교 첨단바이오융합대학">아주대학교 첨단바이오융합대학</option>
+                  <option value="아주대학교 자연과학대학">아주대학교 자연과학대학</option>
+                  <option value="아주대학교 공과대학">아주대학교 공과대학</option>
+                  <option value="아주대학교 정보통신대학">아주대학교 정보통신대학</option>
+                  <option value="아주대학교 약학대학">아주대학교 약학대학</option>
+                  <option value="아주대학교(기타)">아주대학교(기타)</option>
+                  <option value="OTHER">타 기관 (직접 입력)</option>
+                </select>
+
+                <!-- 4개 단과대학 선택 시 학과명 -->
+                <div id="departmentWrap" class="hidden mt-2.5">
+                  <label for="departmentInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                    학과명 <span class="text-blue-600">*</span>
+                  </label>
+                  <input type="text" id="departmentInput" placeholder="예: 화학공학과, 생명과학과 등 학과명 입력"
+                    class="w-full h-10 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+                </div>
+
+                <!-- 타 기관 직접 입력 -->
+                <div id="customAffiliationWrap" class="hidden mt-2.5">
+                  <label for="customAffiliationInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                    소속기관명 직접 입력 <span class="text-blue-600">*</span>
+                  </label>
+                  <input type="text" id="customAffiliationInput" placeholder="소속 기관명을 직접 입력해 주세요"
+                    class="w-full h-10 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="orgType" class="block text-sm font-semibold text-slate-700">
+                    이용기관유형 <span class="text-blue-600">*</span>
+                  </label>
+                  <span id="orgTypeAutoBadge" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#003876] border border-blue-200">
+                    자동 선택
+                  </span>
+                </div>
+                <select id="orgType" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 이용기관유형을 선택하세요 --</option>
+                  <option value="대학(4년제 사립)">대학(4년제 사립)</option>
+                  <option value="대학(4년제 국공립)">대학(4년제 국공립)</option>
+                  <option value="대학(전문대)">대학(전문대)</option>
+                  <option value="정부출연연구소">정부출연연구소</option>
+                  <option value="국공립연구소">국공립연구소</option>
+                  <option value="기업체">기업체</option>
+                  <option value="병원/의료기관">병원/의료기관</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 이용자명, 연락처, 이메일 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="userName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  이용자명 <span class="text-blue-600">*</span>
+                </label>
+                <input type="text" id="userName" required placeholder="실제 이용자 성명"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+              <div>
+                <label for="userPhone" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  연락처 <span class="text-blue-600">*</span>
+                </label>
+                <input type="tel" id="userPhone" required placeholder="예: 010-1234-5678"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+              <div>
+                <label for="userEmail" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  이메일 <span class="text-blue-600">*</span>
+                </label>
+                <input type="email" id="userEmail" required placeholder="예: user@ajou.ac.kr"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+            </div>
+
+            <!-- 시료수, 이용유형, 교육장비 활용도 (%) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="sampleCount" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  시료수 <span class="text-blue-600">*</span>
+                </label>
+                <input type="number" id="sampleCount" required min="1" step="1" placeholder="예: 10"
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+              </div>
+              <div>
+                <label for="usageType" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  이용유형 <span class="text-blue-600">*</span>
+                </label>
+                <select id="usageType" required
+                  class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+                  <option value="">-- 이용유형을 선택하세요 --</option>
+                  <option value="①계측 · 분석 · 시험 · 실험 · 검교정">①계측 · 분석 · 시험 · 실험 · 검교정</option>
+                  <option value="②제조 · 생산 · 가공">②제조 · 생산 · 가공</option>
+                  <option value="③정보처리 · 시뮬레이션">③정보처리 · 시뮬레이션</option>
+                  <option value="④교육">④교육</option>
+                  <option value="⑤기타">⑤기타</option>
+                </select>
+              </div>
+              <div>
+                <label for="eduUtilization" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  교육장비 활용도 (%)
+                </label>
+                <div class="relative">
+                  <input type="number" id="eduUtilization" min="0" max="100" step="0.1" placeholder="예: 85"
+                    class="w-full h-11 pl-3.5 pr-9 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+                  <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-sm font-semibold text-slate-500">%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 활용 내용 / 비고 -->
+            <div>
+              <label for="purposeNote" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                활용 내용 / 비고 <span class="text-blue-600">*</span>
+              </label>
+              <textarea id="purposeNote" required rows="3" placeholder="분석 시료 정보, 실험 목적 또는 특이사항을 입력하세요."
+                class="w-full p-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876] resize-y"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 버튼 바 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 text-center sm:text-left">
+            저장된 운영일지는 구글 시트에 보관되며 관리자 페이지에서 조회·통계·엑셀 다운로드가 가능합니다.
+          </p>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button type="reset" id="resetFormBtn"
+              class="flex-1 sm:flex-none h-11 px-5 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+              초기화
+            </button>
+            <button type="submit"
+              class="flex-[2] sm:flex-none h-11 px-6 rounded-lg bg-[#003876] hover:bg-[#002855] text-white text-sm font-semibold transition">
+              운영일지 저장
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== 예약 현황 화면 ==================== -->
+    <section id="reserveView" class="hidden fade-in space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">장비 예약 현황</h2>
+          <p class="text-sm text-slate-500 mt-1">빈 시간을 누르면 예약을 신청할 수 있습니다. 담당자가 승인하면 확정됩니다.</p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="grow min-w-[220px]">
+            <label for="rsvEquipment" class="block text-sm font-semibold text-slate-700 mb-1.5">장비</label>
+            <select id="rsvEquipment" class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm"></select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="rsvPrev" aria-label="이전 주" class="h-11 w-11 rounded-lg border border-slate-300 bg-white disabled:opacity-40">‹</button>
+            <button type="button" id="rsvToday" class="h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">이번 주</button>
+            <button type="button" id="rsvNext" aria-label="다음 주" class="h-11 w-11 rounded-lg border border-slate-300 bg-white disabled:opacity-40">›</button>
+          </div>
+          <label class="h-11 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="rsvAllDay" class="w-4 h-4" /> 24시간 보기</label>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-sm" style="background:#003876"></i>예약됨</span>
+          <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-sm" style="background:#FDE7C3;border:1px solid #D99A2B"></i>승인 대기</span>
+          <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded-sm border border-slate-300 bg-white"></i>비어 있음</span>
+          <span id="rsvStatus" class="ml-auto" role="status"></span>
+        </div>
+        <div class="table-scroll overflow-x-auto"><div id="rsvGrid" style="min-width:660px"></div></div>
+      </div>
+      <form id="rsvForm" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <h3 class="text-lg font-bold text-slate-900" id="rsvFormTitle"></h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div><label for="rsvStart" class="block text-sm font-semibold text-slate-700 mb-1.5">시작</label><select id="rsvStart" class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm"></select></div>
+          <div><label for="rsvEnd" class="block text-sm font-semibold text-slate-700 mb-1.5">종료</label><select id="rsvEnd" class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm"></select></div>
+          <div><label for="rsvName" class="block text-sm font-semibold text-slate-700 mb-1.5">이름</label><input id="rsvName" maxlength="40" required class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm" placeholder="예: 홍길동" /></div>
+          <div><label for="rsvEmail" class="block text-sm font-semibold text-slate-700 mb-1.5">이메일</label><input id="rsvEmail" type="email" maxlength="200" required class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm" placeholder="장비 PC에 등록한 이메일" /></div>
+          <div class="col-span-2 sm:col-span-4"><label for="rsvPurpose" class="block text-sm font-semibold text-slate-700 mb-1.5">사용 목적 (선택)</label><input id="rsvPurpose" maxlength="200" class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+        </div>
+        <p id="rsvWarn" class="hidden text-sm font-semibold text-rose-600"></p>
+        <button type="submit" id="rsvSubmit" class="h-11 px-5 rounded-lg bg-[#003876] hover:bg-[#002855] text-white text-sm font-semibold disabled:opacity-50">예약 신청하기</button>
+<p class="text-xs text-slate-500">신청하면 장비 담당자에게 메일이 가고, 승인 여부를 이메일로 알려 드립니다. 장비는 이 이메일로 등록된 카드로만 열립니다.</p>
+      </form>
+      <div id="rsvDone" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900" role="status"></div>
+    </section>
+
+    <!-- ==================== 예약 승인·취소 화면 (메일 링크) ==================== -->
+    <section id="decideView" class="hidden fade-in max-w-lg mx-auto py-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-xl font-bold text-slate-900" id="decTitle">예약 확인</h2>
+          <span id="decBadge" class="hidden px-3 py-1 rounded-full text-sm font-bold bg-slate-100 text-slate-700"></span>
+        </div>
+        <dl id="decInfo" class="grid grid-cols-[88px_1fr] gap-y-2.5 text-sm"></dl>
+        <div id="decReasonWrap" class="hidden"><label for="decReason" class="block text-sm font-semibold text-slate-700 mb-1.5">거절·취소 사유 (선택)</label><input id="decReason" maxlength="200" class="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm" /></div>
+        <div id="decButtons" class="flex gap-2"></div>
+        <p id="decMsg" class="text-sm text-slate-600" role="status"></p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 관리자 로그인 화면 ==================== -->
+    <section id="adminLoginView" class="hidden fade-in max-w-md mx-auto py-8">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 bg-[#003876] text-white">
+          <h2 class="text-lg font-bold">관리자 로그인</h2>
+          <p class="text-xs text-blue-100 mt-1">운영일지 통합 관리를 위해 비밀번호를 입력해 주세요.</p>
+        </div>
+        <form id="adminLoginForm" class="p-6 space-y-4">
+          <div>
+            <label for="adminPasswordInput" class="block text-sm font-semibold text-slate-700 mb-1.5">비밀번호</label>
+            <input type="password" id="adminPasswordInput" required placeholder="관리자 비밀번호 입력"
+              class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+            <p id="loginErrorMsg" class="hidden mt-1.5 text-xs font-semibold text-rose-600">비밀번호가 일치하지 않습니다.</p>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancelAdminLoginBtn"
+              class="h-10 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50">
+              돌아가기
+            </button>
+            <button type="submit"
+              class="h-10 px-5 rounded-lg bg-[#003876] hover:bg-[#002855] text-white text-sm font-semibold">
+              로그인
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 관리자 대시보드 화면 ==================== -->
+    <section id="adminView" class="hidden fade-in space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">관리자 대시보드</h2>
+          <p class="text-xs text-slate-500 mt-0.5">운영일지 목록 관리, 통계 시각화, 엑셀 내보내기 및 장비 마스터 정보</p>
+        </div>
+        <button id="logoutAdminBtn" type="button"
+          class="h-10 px-4 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold self-start sm:self-auto">
+          로그아웃
+        </button>
+      </div>
+
+      <!-- 관리자 서브 탭 -->
+      <div class="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
+        <button id="subTabLogsBtn" type="button"
+          class="px-4 py-2.5 text-sm font-bold border-b-2 border-[#003876] text-[#003876] whitespace-nowrap">
+          운영일지 목록
+        </button>
+        <button id="subTabStatsBtn" type="button"
+          class="px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-[#003876] whitespace-nowrap">
+          통계 대시보드
+        </button>
+        <button id="subTabEquipmentBtn" type="button"
+          class="px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-[#003876] whitespace-nowrap">
+          장비 마스터 관리
+        </button>
+      </div>
+
+      <!-- 탭 1: 운영일지 목록 -->
+      <div id="adminLogsPanel" class="space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div class="flex-1 flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="adminSearchInput" placeholder="장비명, 이용자, 소속, 작성자, 내용 검색..."
+              class="flex-1 h-10 px-3.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
+            <select id="adminEquipmentFilter"
+              class="h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+              <option value="ALL">전체 장비</option>
+            </select>
+            <select id="adminCategoryFilter"
+              class="h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]">
+              <option value="ALL">전체 사용구분</option>
+              <option value="교육">교육</option>
+              <option value="분석">분석</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="syncGoogleSheetBtn" type="button"
+              class="h-10 px-4 rounded-lg bg-[#003876] hover:bg-[#002855] text-white text-sm font-semibold transition shrink-0 whitespace-nowrap">
+              구글 시트 새로고침
+            </button>
+            <button id="exportExcelBtn" type="button"
+              class="h-10 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition shrink-0 whitespace-nowrap">
+              엑셀 다운로드 (SheetJS)
+            </button>
+          </div>
+        </div>
+
+        <!-- 운영일지 목록 테이블 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">운영일지 목록</h3>
+            <span id="tableCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#003876] border border-blue-200">총 0건</span>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse min-w-[1520px]">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <tr>
+                  <th class="px-3 py-3">No.</th>
+                  <th class="px-3 py-3">제출일시</th>
+                  <th class="px-3 py-3">장비명</th>
+                  <th class="px-3 py-3">담당교수</th>
+                  <th class="px-3 py-3">작성자명</th>
+                  <th class="px-3 py-3">사용 시작 일시</th>
+                  <th class="px-3 py-3">사용 종료 일시</th>
+                  <th class="px-3 py-3 text-right">가동시간</th>
+                  <th class="px-3 py-3">사용구분</th>
+                  <th class="px-3 py-3">소속</th>
+                  <th class="px-3 py-3">이용기관유형</th>
+                  <th class="px-3 py-3">이용자명</th>
+                  <th class="px-3 py-3">연락처</th>
+                  <th class="px-3 py-3">이메일</th>
+                  <th class="px-3 py-3 text-right">시료수</th>
+                  <th class="px-3 py-3">이용유형</th>
+                  <th class="px-3 py-3 text-right">활용도</th>
+                  <th class="px-3 py-3">활용 내용/비고</th>
+                  <th class="px-3 py-3 text-center">관리</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 2: 통계 대시보드 -->
+      <div id="adminStatsPanel" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">총 이용 건수</p>
+            <p id="kpiTotalCount" class="text-2xl font-bold text-slate-900 mt-1">0건</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">누적 가동시간</p>
+            <p id="kpiTotalHours" class="text-2xl font-bold text-[#003876] mt-1">0.00h</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">총 시료수</p>
+            <p id="kpiTotalSamples" class="text-2xl font-bold text-slate-900 mt-1">0개</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">장비별 이용 건수</h3>
+            <div class="relative h-64"><canvas id="chartEqCount"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">사용구분 비율</h3>
+            <div class="relative h-64"><canvas id="chartCategoryRatio"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">이용유형별 건수</h3>
+            <div class="relative h-64"><canvas id="chartUsageType"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">월별 가동시간</h3>
+            <div class="relative h-64"><canvas id="chartMonthlyHours"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 3: 장비 마스터 관리 -->
+      <div id="adminEquipmentPanel" class="hidden">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">장비 마스터 정보</h3>
+          </div>
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse min-w-[900px]">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <tr>
+                  <th class="px-4 py-3">No.</th>
+                  <th class="px-4 py-3">장비명</th>
+                  <th class="px-4 py-3">모델명</th>
+                  <th class="px-4 py-3">설치장소</th>
+                  <th class="px-4 py-3">도입년도</th>
+                  <th class="px-4 py-3">자산번호</th>
+                  <th class="px-4 py-3">NFEC 등록번호</th>
+                  <th class="px-4 py-3">담당교수</th>
+                </tr>
+              </thead>
+              <tbody id="equipmentMasterBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const GOOGLE_SHEET_URL = ''; // Apps Script에서 새로 배포한 웹 앱 주소(…/exec)를 넣으세요
+      const DEPT_COLLEGES = [
+        '아주대학교 자연과학대학',
+        '아주대학교 공과대학',
+        '아주대학교 정보통신대학',
+        '아주대학교 약학대학'
+      ];
+
+      function makeSvgThumb(title, subtitle) {
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+            <rect width="400" height="280" fill="#F8FAFC"/>
+            <rect x="16" y="16" width="368" height="248" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+            <circle cx="200" cy="108" r="40" fill="#EFF6FF"/>
+            <path d="M188 86v22l-16 28a6 6 0 005 9h46a6 6 0 005-9l-16-28V86m-28 0h32" fill="none" stroke="#003876" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#0F172A">${title}</text>
+            <text x="200" y="212" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#64748B">${subtitle}</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      const EQUIPMENTS = [
+        { id: 'eq-1', groupCode: '1', groupName: '고온고압멸균기', unitLabel: '', nameKo: '고온고압멸균기', nameEn: 'Autoclave', model: 'AC-100', location: '추후 등록', introYear: '2026년', assetNo: '미등록', nfecNo: '미등록', professor: '윤현진 교수', imageUrl: makeSvgThumb('Autoclave', '고온고압멸균기') },
+        { id: 'eq-2', groupCode: '2', groupName: '생물안전작업대', unitLabel: '', nameKo: '생물안전작업대', nameEn: 'Biological Safety Cabinet', model: 'BSC-Class II', location: '추후 등록', introYear: '2026년', assetNo: '미등록', nfecNo: '미등록', professor: '윤현진 교수', imageUrl: makeSvgThumb('Bio Safety Cabinet', '생물안전작업대') },
+        { id: 'eq-3', groupCode: '3', groupName: '3차증류수기', unitLabel: '', nameKo: '3차증류수기', nameEn: 'UltraPure Water System', model: 'UPW-2026', location: '추후 등록', introYear: '2026년', assetNo: '미등록', nfecNo: '미등록', professor: '이욱재 교수', imageUrl: makeSvgThumb('UltraPure Water', '3차증류수기') },
+        { id: 'eq-4', groupCode: '4', groupName: '모델링컴퓨터', unitLabel: '', nameKo: '모델링컴퓨터', nameEn: 'Computational Bio Workstation', model: 'Workstation Pro', location: '추후 등록', introYear: '2026년', assetNo: '미등록', nfecNo: '미등록', professor: '최권영 교수', imageUrl: makeSvgThumb('Bio Workstation', '모델링컴퓨터') },
+        { id: 'eq-5', groupCode: '5', groupName: '5리터 단일 발효 시스템', unitLabel: '', nameKo: '5리터 단일 발효 시스템', nameEn: '5L Single Fermentation System', model: '5L Bioreactor', location: '추후 등록', introYear: '2026년', assetNo: '미등록', nfecNo: '미등록', professor: '최권영 교수', imageUrl: makeSvgThumb('5L Bioreactor', '단일 발효 시스템') },
+        { id: 'eq-6', groupCode: '6', groupName: '세포 결합력 측정 시스템', unitLabel: '', nameKo: '세포 결합력 측정 시스템', nameEn: 'Cell Avidity Analyzer', model: 'z-Movi Analyzer', location: '추후 등록', introYear: '2026년', assetNo: '2026-1163-0001', nfecNo: 'NFEC-2026-11-320379', professor: '오상욱 교수', imageUrl: makeSvgThumb('Cell Avidity Analyzer', '세포 결합력 측정 시스템') },
+        { id: 'eq-7', groupCode: '7', groupName: '고속원심분리기', unitLabel: '', nameKo: '고속원심분리기', nameEn: 'High-Speed Centrifuge', model: 'HSC-2000', location: '추후 등록', introYear: '2026년', assetNo: '2026-1187-0001', nfecNo: 'NFEC-2026-12-321074', professor: '이욱재 교수', imageUrl: makeSvgThumb('High-Speed Centrifuge', '고속원심분리기') },
+        { id: 'eq-8-1', groupCode: '8', groupName: '단일 사중극자 GC-MS', unitLabel: '1호 (혜강관 206호)', nameKo: '단일 사중극자 GC-MS (1호)', nameEn: 'GCMS-QP2020 NX #1', model: 'GCMS-QP2020 NX', location: '혜강관 206호', introYear: '2026년', assetNo: '2026-1204-0001', nfecNo: 'NFEC-2026-12-322028', professor: '최권영 교수', imageUrl: makeSvgThumb('GC-MS #1', '혜강관 206호') },
+        { id: 'eq-8-2', groupCode: '8', groupName: '단일 사중극자 GC-MS', unitLabel: '2호 (혜강관 206호)', nameKo: '단일 사중극자 GC-MS (2호)', nameEn: 'GCMS-QP2020 NX #2', model: 'GCMS-QP2020 NX', location: '혜강관 206호', introYear: '2026년', assetNo: '2026-1204-0002', nfecNo: 'NFEC-2026-12-322027', professor: '최권영 교수', imageUrl: makeSvgThumb('GC-MS #2', '혜강관 206호') },
+        { id: 'eq-8-3', groupCode: '8', groupName: '단일 사중극자 GC-MS', unitLabel: '3호 (혜강관 502호)', nameKo: '단일 사중극자 GC-MS (3호)', nameEn: 'GCMS-QP2020 NX #3', model: 'GCMS-QP2020 NX', location: '혜강관 502호', introYear: '2026년', assetNo: '2026-1204-0003', nfecNo: 'NFEC-2026-12-322026', professor: '최권영 교수', imageUrl: makeSvgThumb('GC-MS #3', '혜강관 502호') },
+        { id: 'eq-9', groupCode: '9', groupName: '다중매개변수 분광 세포 분석기', unitLabel: '', nameKo: '다중매개변수 분광 세포 분석기', nameEn: 'Spectral Cell Analyzer', model: 'Spectral Analyzer', location: '추후 등록', introYear: '2026년', assetNo: '2026-1196-0001', nfecNo: 'NFEC-2026-12-321693', professor: '박현지 교수', imageUrl: makeSvgThumb('Spectral Cell Analyzer', '분광 세포 분석기') }
+      ];
+
+      let logs = [];
+      let isAdmin = false;
+      let adminPw = ''; // 로그인한 동안 메모리에만 보관
+      const charts = { eqCount: null, categoryRatio: null, usageType: null, monthlyHours: null };
+
+      const $ = (id) => document.getElementById(id);
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = $('toastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-[#003876]';
+        el.className = `${bg} text-white px-4 py-3 rounded-lg shadow-lg text-sm font-semibold pointer-events-auto transition-all duration-200 opacity-0 translate-y-2`;
+        el.textContent = msg;
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      // 서버가 응답을 돌려줄 때만 성공으로 본다. (text/plain: Apps Script에 사전 요청 없이 보내기 위함)
+      async function callServer(payload) {
+        if (!GOOGLE_SHEET_URL.trim()) throw new Error('서버 주소가 아직 설정되지 않았습니다. 관리자에게 문의하세요.');
+        let data;
+        try {
+          const res = await fetch(GOOGLE_SHEET_URL.trim(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+          data = await res.json();
+        } catch { throw new Error('서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+        if (!data || !data.ok) { const e = new Error(data?.error || '서버 오류가 발생했습니다.'); e.code = data?.code; throw e; }
+        return data;
+      }
+
+      function calcHours(s, e) {
+        if (!s || !e) return null;
+        const diff = new Date(e) - new Date(s);
+        if (isNaN(diff) || diff <= 0) return -1;
+        return Number((diff / 3600000).toFixed(2));
+      }
+
+      function populateEquipmentDropdowns() {
+        const eqSel = $('equipmentSelect');
+        const filterSel = $('adminEquipmentFilter');
+        if (eqSel) {
+          const seen = new Set();
+          eqSel.innerHTML = '<option value="">-- 장비를 선택하세요 --</option>';
+          EQUIPMENTS.forEach((eq) => {
+            if (seen.has(eq.groupCode)) return;
+            seen.add(eq.groupCode);
+            const opt = document.createElement('option');
+            opt.value = eq.groupCode;
+            opt.textContent = `${seen.size}. ${eq.groupName}`;
+            eqSel.appendChild(opt);
+          });
+        }
+        if (filterSel) {
+          filterSel.innerHTML = '<option value="ALL">전체 장비</option>';
+          EQUIPMENTS.forEach((eq) => {
+            const opt = document.createElement('option');
+            opt.value = eq.nameKo;
+            opt.textContent = eq.nameKo;
+            filterSel.appendChild(opt);
+          });
+        }
+      }
+
+      function handleEquipmentChange() {
+        const code = $('equipmentSelect')?.value || '';
+        const col = $('equipmentSelectCol');
+        const subWrap = $('subUnitWrap');
+        const subSel = $('subUnitSelect');
+        const matches = EQUIPMENTS.filter((eq) => eq.groupCode === code);
+
+        if (matches.length > 1) {
+          col.className = 'md:col-span-1';
+          subWrap.classList.remove('hidden');
+          subSel.required = true;
+          subSel.innerHTML = '<option value="">-- 세부 장비를 선택하세요 --</option>';
+          matches.forEach((eq) => {
+            const opt = document.createElement('option');
+            opt.value = eq.id;
+            opt.textContent = eq.unitLabel || eq.nameKo;
+            subSel.appendChild(opt);
+          });
+          updatePreview(null);
+        } else {
+          col.className = 'md:col-span-2';
+          subWrap.classList.add('hidden');
+          subSel.required = false;
+          subSel.innerHTML = '<option value="">-- 세부 장비를 선택하세요 --</option>';
+          updatePreview(matches[0] || null);
+        }
+      }
+
+      function getSelectedEquipment() {
+        const code = $('equipmentSelect')?.value || '';
+        const matches = EQUIPMENTS.filter((eq) => eq.groupCode === code);
+        if (matches.length > 1) {
+          const subId = $('subUnitSelect')?.value || '';
+          return matches.find((eq) => eq.id === subId) || null;
+        }
+        return matches[0] || null;
+      }
+
+      function updatePreview(eq) {
+        const card = $('devicePreviewCard');
+        if (!eq) {
+          card.classList.add('hidden');
+          $('assetNoInput').value = '';
+          $('nfecNoInput').value = '';
+          $('professorName').value = '';
+          return;
+        }
+        card.classList.remove('hidden');
+        $('previewEquipmentImg').src = eq.imageUrl;
+        $('previewNameKo').textContent = eq.nameKo;
+        $('previewNameEn').textContent = eq.nameEn;
+        $('specModelText').textContent = eq.model;
+        $('specLocationText').textContent = eq.location;
+        $('specIntroYearText').textContent = eq.introYear;
+        $('assetNoInput').value = eq.assetNo;
+        $('nfecNoInput').value = eq.nfecNo;
+        $('professorName').value = eq.professor;
+      }
+
+      function updateHoursDisplay() {
+        const disp = $('calculatedHoursDisplay');
+        const err = $('timeErrorText');
+        const hrs = calcHours($('startDateTime').value, $('endDateTime').value);
+        if (hrs === null) {
+          disp.textContent = '0.00 시간';
+          err.classList.add('hidden');
+        } else if (hrs <= 0) {
+          disp.textContent = '시간 오류';
+          err.classList.remove('hidden');
+        } else {
+          disp.textContent = `${hrs.toFixed(2)} 시간`;
+          err.classList.add('hidden');
+        }
+      }
+
+      function handleAffiliationChange() {
+        const val = $('userAffiliationSelect').value;
+        const isDept = DEPT_COLLEGES.includes(val);
+        const isOther = val === 'OTHER';
+        const isAjou = val.startsWith('아주대학교');
+
+        $('departmentWrap').classList.toggle('hidden', !isDept);
+        $('departmentInput').required = isDept;
+        if (!isDept) $('departmentInput').value = '';
+
+        $('customAffiliationWrap').classList.toggle('hidden', !isOther);
+        $('customAffiliationInput').required = isOther;
+        if (!isOther) $('customAffiliationInput').value = '';
+
+        if (isAjou) {
+          $('orgType').value = '대학(4년제 사립)';
+          $('orgTypeAutoBadge').classList.remove('hidden');
+        } else {
+          $('orgType').value = '';
+          $('orgTypeAutoBadge').classList.add('hidden');
+        }
+      }
+
+      function showView(view) {
+        $('userView').classList.toggle('hidden', view !== 'user');
+        $('reserveView').classList.toggle('hidden', view !== 'reserve');
+        $('decideView').classList.toggle('hidden', view !== 'decide');
+        $('adminLoginView').classList.toggle('hidden', view !== 'login');
+        $('adminView').classList.toggle('hidden', view !== 'admin');
+
+        const activeBtn = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-[#003876] text-white';
+        const idleBtn = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 hover:text-[#003876]';
+        $('navUserBtn').className = view === 'user' ? activeBtn : idleBtn;
+        $('navReserveBtn').className = view === 'reserve' ? activeBtn : idleBtn;
+        $('navAdminBtn').className = view === 'admin' || view === 'login' ? activeBtn : idleBtn;
+
+        if (view === 'admin') {
+          renderAdminTable();
+          renderStats();
+          renderEquipmentMaster();
+        }
+      }
+
+      function switchSubTab(tab) {
+        $('adminLogsPanel').classList.toggle('hidden', tab !== 'logs');
+        $('adminStatsPanel').classList.toggle('hidden', tab !== 'stats');
+        $('adminEquipmentPanel').classList.toggle('hidden', tab !== 'equipment');
+
+        const active = 'px-4 py-2.5 text-sm font-bold border-b-2 border-[#003876] text-[#003876] whitespace-nowrap';
+        const idle = 'px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-[#003876] whitespace-nowrap';
+        $('subTabLogsBtn').className = tab === 'logs' ? active : idle;
+        $('subTabStatsBtn').className = tab === 'stats' ? active : idle;
+        $('subTabEquipmentBtn').className = tab === 'equipment' ? active : idle;
+
+        if (tab === 'logs') renderAdminTable();
+        if (tab === 'stats') renderStats();
+        if (tab === 'equipment') renderEquipmentMaster();
+      }
+
+      function getFilteredLogs() {
+        const kw = String($('adminSearchInput')?.value || '').trim().toLowerCase();
+        const eqFilter = String($('adminEquipmentFilter')?.value || 'ALL');
+        const catFilter = String($('adminCategoryFilter')?.value || 'ALL');
+
+        return logs.filter((r) => {
+          const eqName = String(r.equipmentName || '');
+          const catName = String(r.usageCategory || '');
+          if (eqFilter !== 'ALL' && eqName !== eqFilter) return false;
+          if (catFilter !== 'ALL' && catName !== catFilter) return false;
+          if (!kw) return true;
+          const hay = [
+            r.submittedAt, r.equipmentName, r.subUnit, r.professorName, r.professor, r.writerName,
+            r.affiliation, r.orgType, r.userName, r.userPhone, r.userEmail,
+            r.usageCategory, r.usageType, r.purposeNote
+          ].map((v) => String(v ?? '')).join(' ').toLowerCase();
+          return hay.includes(kw);
+        });
+      }
+
+      function renderAdminTable() {
+        const list = getFilteredLogs();
+        const badge = $('tableCountBadge');
+        const tbody = $('adminTableBody');
+        if (badge) badge.textContent = `총 ${list.length}건`;
+        if (!tbody) return;
+
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="19" class="px-4 py-10 text-center text-slate-400">조회된 운영일지가 없습니다.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((r, i) => {
+          const startStr = String(r.startDateTime || '').replace('T', ' ');
+          const endStr = String(r.endDateTime || '').replace('T', ' ');
+          const profStr = String(r.professorName || r.professor || '-');
+          const utilRaw = String(r.eduUtilization ?? r.utilizationRate ?? '').trim();
+          const utilStr = utilRaw ? (utilRaw.endsWith('%') ? utilRaw : `${utilRaw}%`) : '-';
+          const eqLabel = r.subUnit && !String(r.equipmentName || '').includes(String(r.subUnit))
+            ? `${r.equipmentName || ''} (${r.subUnit})`
+            : (r.equipmentName || '-');
+
+          return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-3 text-slate-500">${i + 1}</td>
+            <td class="px-3 py-3 whitespace-nowrap text-slate-500">${esc(r.submittedAt || '-')}</td>
+            <td class="px-3 py-3 font-semibold text-slate-900 whitespace-nowrap">${esc(eqLabel)}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(profStr)}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.writerName || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(startStr || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(endStr || '-')}</td>
+            <td class="px-3 py-3 text-right font-semibold text-[#003876] whitespace-nowrap">${Number(r.durationHours || 0).toFixed(2)}h</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.usageCategory || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.affiliation || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.orgType || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap font-medium text-slate-900">${esc(r.userName || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.userPhone || '-')}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.userEmail || '-')}</td>
+            <td class="px-3 py-3 text-right whitespace-nowrap">${r.sampleCount !== '' && r.sampleCount != null ? Number(r.sampleCount).toLocaleString() : '-'}</td>
+            <td class="px-3 py-3 whitespace-nowrap">${esc(r.usageType || '-')}</td>
+            <td class="px-3 py-3 text-right whitespace-nowrap">${esc(utilStr)}</td>
+            <td class="px-3 py-3 max-w-[200px] truncate" title="${esc(r.purposeNote)}">${esc(r.purposeNote || '-')}</td>
+            <td class="px-3 py-3 text-center whitespace-nowrap">
+              <button type="button" data-del-id="${esc(r.id)}" class="del-row-btn px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">삭제</button>
+            </td>
+          </tr>
+        `;
+        }).join('');
+
+        tbody.querySelectorAll('.del-row-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-del-id');
+            if (!confirm('이 운영일지를 삭제할까요? 구글 시트의 "삭제된 기록" 탭으로 옮겨집니다.')) return;
+            btn.disabled = true;
+            try { await callServer({ action: 'delete', password: adminPw, id }); }
+            catch (err) { btn.disabled = false; showToast(err.message, 'error'); return; }
+            logs = logs.filter((x) => String(x.id) !== String(id));
+            renderAdminTable();
+            renderStats();
+            showToast('운영일지가 삭제되었습니다.', 'info');
+          });
+        });
+      }
+
+      function renderStats() {
+        const totalHours = logs.reduce((s, r) => s + Number(r.durationHours || 0), 0);
+        const totalSamples = logs.reduce((s, r) => s + Number(r.sampleCount || 0), 0);
+        $('kpiTotalCount').textContent = `${logs.length}건`;
+        $('kpiTotalHours').textContent = `${totalHours.toFixed(2)}h`;
+        $('kpiTotalSamples').textContent = `${totalSamples.toLocaleString()}개`;
+
+        if (typeof Chart === 'undefined') return;
+
+        const eqCount = {}, catCount = {}, usageTypeCount = {}, monthlyHours = {};
+        logs.forEach((r) => {
+          const eq = r.equipmentName || '미지정';
+          eqCount[eq] = (eqCount[eq] || 0) + 1;
+
+          const cat = r.usageCategory || '기타';
+          catCount[cat] = (catCount[cat] || 0) + 1;
+
+          const ut = r.usageType || '미지정';
+          usageTypeCount[ut] = (usageTypeCount[ut] || 0) + 1;
+
+          const m = (r.startDateTime || '').slice(0, 7) || '미지정';
+          monthlyHours[m] = (monthlyHours[m] || 0) + Number(r.durationHours || 0);
+        });
+
+        const destroy = (k) => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } };
+        destroy('eqCount');
+        destroy('categoryRatio');
+        destroy('usageType');
+        destroy('monthlyHours');
+
+        charts.eqCount = new Chart($('chartEqCount'), {
+          type: 'bar',
+          data: {
+            labels: Object.keys(eqCount),
+            datasets: [{ label: '이용 건수', data: Object.values(eqCount), backgroundColor: '#003876', borderRadius: 4 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        charts.categoryRatio = new Chart($('chartCategoryRatio'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(catCount),
+            datasets: [{ data: Object.values(catCount), backgroundColor: ['#003876', '#3B82F6', '#94A3B8'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        charts.usageType = new Chart($('chartUsageType'), {
+          type: 'bar',
+          data: {
+            labels: Object.keys(usageTypeCount),
+            datasets: [{ label: '건수', data: Object.values(usageTypeCount), backgroundColor: '#1E40AF', borderRadius: 4 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        const mKeys = Object.keys(monthlyHours).sort();
+        charts.monthlyHours = new Chart($('chartMonthlyHours'), {
+          type: 'line',
+          data: {
+            labels: mKeys,
+            datasets: [{ label: '가동시간(h)', data: mKeys.map((k) => Number(monthlyHours[k].toFixed(2))), borderColor: '#003876', backgroundColor: 'rgba(0,56,118,0.08)', fill: true, tension: 0.3 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+      }
+
+      function renderEquipmentMaster() {
+        const tbody = $('equipmentMasterBody');
+        tbody.innerHTML = EQUIPMENTS.map((eq, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${esc(eq.nameKo)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.model)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.location)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.introYear)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.assetNo)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.nfecNo)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${esc(eq.professor)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function exportExcel() {
+        if (typeof XLSX === 'undefined') {
+          showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error');
+          return;
+        }
+        const list = getFilteredLogs();
+        if (list.length === 0) {
+          showToast('내보낼 데이터가 없습니다.', 'error');
+          return;
+        }
+        const rows = list.map((r, i) => ({
+          'No.': i + 1,
+          '제출일시': r.submittedAt || '',
+          '장비명': r.equipmentName || '',
+          '담당교수': r.professorName || r.professor || '',
+          '작성자명': r.writerName || '',
+          '사용 시작 일시': (r.startDateTime || '').replace('T', ' '),
+          '사용 종료 일시': (r.endDateTime || '').replace('T', ' '),
+          '총 가동시간(h)': Number(r.durationHours || 0),
+          '사용구분': r.usageCategory || '',
+          '소속': r.affiliation || '',
+          '이용기관유형': r.orgType || '',
+          '이용자명': r.userName || '',
+          '연락처': r.userPhone || '',
+          '이메일': r.userEmail || '',
+          '시료수': r.sampleCount !== '' && r.sampleCount != null ? Number(r.sampleCount) : '',
+          '이용유형': r.usageType || '',
+          '교육장비 활용도': r.eduUtilization ? (String(r.eduUtilization).endsWith('%') ? r.eduUtilization : `${r.eduUtilization}%`) : '',
+          '활용 내용/비고': r.purposeNote || ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '운영일지');
+        XLSX.writeFile(wb, `아주대학교_연구장비_운영일지_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast('엑셀 파일이 다운로드되었습니다.');
+      }
+
+      async function syncFromGoogleSheet() {
+        if (!GOOGLE_SHEET_URL || !GOOGLE_SHEET_URL.trim()) {
+          showToast('GOOGLE_SHEET_URL에 Apps Script 웹 앱 URL을 먼저 입력해 주세요.', 'error');
+          return;
+        }
+        const btn = $('syncGoogleSheetBtn');
+        const origText = btn ? btn.textContent : '구글 시트 새로고침';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '불러오는 중...';
+        }
+        try {
+          const { rows } = await callServer({ action: 'logs', password: adminPw });
+          if (!isAdmin) return;
+          logs = rows.map((r, i) => ({
+            id: r.id ? String(r.id) : 'gs-' + i,
+            submittedAt: r.submittedAt || '',
+            equipmentId: r.equipmentId || '',
+            equipmentName: r.equipmentName || '',
+            professorName: r.professorName || r.professor || '',
+            writerName: r.writerName || '',
+            startDateTime: r.startDateTime || '',
+            endDateTime: r.endDateTime || '',
+            durationHours: Number(r.durationHours || 0),
+            usageCategory: r.usageCategory || '',
+            affiliation: r.affiliation || '',
+            orgType: r.orgType || '',
+            userName: r.userName || '',
+            userPhone: r.userPhone || '',
+            userEmail: r.userEmail || '',
+            sampleCount: r.sampleCount !== '' && r.sampleCount != null ? Number(r.sampleCount) : '',
+            usageType: r.usageType || '',
+            eduUtilization: r.eduUtilization || (r.utilizationRate ? `${r.utilizationRate}%` : ''),
+            purposeNote: r.purposeNote || ''
+          }));
+          renderAdminTable();
+          renderStats();
+          showToast(`구글 시트에서 ${logs.length}건을 불러왔습니다.`);
+        } catch (err) {
+          console.error(err);
+          showToast(err.message, 'error');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+          }
+        }
+      }
+
+      // ---------- 예약 현황 (시간은 항상 한국 시간 기준) ----------
+      const HOUR = 36e5, DAY = 24 * HOUR, KST = 9 * HOUR, SLOT = HOUR / 2, ROW = 22;
+      const rsv = { rows: [], week: 0, day: 0, seq: 0, loaded: false };
+      const pad = (v) => String(v).padStart(2, '0');
+      const dayStart = (t) => Math.floor((t + KST) / DAY) * DAY - KST;
+      const weekStart = (t) => { const d = dayStart(t); return d - ((new Date(d + KST).getUTCDay() + 6) % 7) * DAY; };
+      const hm = (t, base) => { const m = Math.round((t - base) / 6e4); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+      const dayLabel = (t) => { const d = new Date(t + KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]})`; };
+      const busy = (a, b) => rsv.rows.find((r) => r.s < b && a < r.e);
+      const reserveEq = () => EQUIPMENTS.find((eq) => eq.id === $('rsvEquipment').value && eq.reservable);
+
+      function fillReserveEquipments() {
+        const sel = $('rsvEquipment'), old = sel.value, list = EQUIPMENTS.filter((eq) => eq.reservable);
+        sel.innerHTML = list.length ? '' : '<option value="">예약할 수 있는 장비가 없습니다</option>';
+        list.forEach((eq) => { const o = document.createElement('option'); o.value = eq.id; o.textContent = eq.nameKo; sel.appendChild(o); });
+        if (list.some((eq) => eq.id === old)) sel.value = old;
+        if (!$('reserveView').classList.contains('hidden') && sel.value !== old) loadSchedule();
+      }
+
+      async function loadSchedule() {
+        const eq = reserveEq(), seq = ++rsv.seq;
+        rsv.rows = []; rsv.loaded = false; renderSchedule();
+        if (!eq) { $('rsvStatus').textContent = GOOGLE_SHEET_URL.trim() ? '' : '서버 주소가 아직 설정되지 않았습니다.'; return; }
+        $('rsvStatus').textContent = '불러오는 중...';
+        try {
+          const { rows } = await callServer({ action: 'schedule', id: eq.id });
+          if (seq !== rsv.seq) return; // 그사이 다른 장비를 골랐으면 버린다
+          rsv.rows = rows.map((r) => ({ s: Date.parse(r.start), e: Date.parse(r.end), ok: r.approved }));
+          rsv.loaded = true;
+          const n = Date.now(); $('rsvStatus').textContent = `${hm(n, dayStart(n))} 기준`;
+        } catch (err) { if (seq === rsv.seq) $('rsvStatus').textContent = err.message; }
+        if (seq !== rsv.seq) return;
+        renderSchedule();
+        const box = $('rsvGrid').parentElement; // 좁은 화면에서는 오늘 칸부터 보이게
+        if (rsv.week === weekStart(Date.now())) box.scrollLeft = Math.round((dayStart(Date.now()) - rsv.week) / DAY) * ((box.scrollWidth - 48) / 7);
+      }
+
+      function renderSchedule() {
+        const now = Date.now(), first = weekStart(now), from = rsv.week, to = from + 7 * DAY, all = $('rsvAllDay').checked;
+        $('rsvPrev').disabled = from <= first; $('rsvNext').disabled = from >= first + 24 * 7 * DAY;
+        $('rsvForm').classList.add('hidden');
+        let h0 = all ? 0 : 8, h1 = all ? 24 : 21;
+        for (let d = 0; d < 7; d++) { // 기본 시간대 밖의 예약도 숨기지 않는다
+          const a = from + d * DAY;
+          rsv.rows.forEach((r) => { if (r.s < a + DAY && a < r.e) { h0 = Math.min(h0, Math.floor((Math.max(r.s, a) - a) / HOUR)); h1 = Math.max(h1, Math.ceil((Math.min(r.e, a + DAY) - a) / HOUR)); } });
+        }
+        const n = (h1 - h0) * 2, H = n * ROW;
+        let html = '<div style="display:grid;grid-template-columns:48px repeat(7,1fr)"><div style="position:sticky;left:0;background:#fff;z-index:2"></div>';
+        for (let d = 0; d < 7; d++) { const a = from + d * DAY, today = dayStart(now) === a; html += `<div class="text-center text-sm py-2 ${today ? 'font-bold text-[#003876]' : 'text-slate-600'}">${dayLabel(a)}</div>`; }
+        html += `<div style="position:sticky;left:0;background:#fff;z-index:2;height:${H}px">`;
+        for (let h = h0; h < h1; h++) html += `<span class="text-xs text-slate-500" style="position:absolute;right:8px;top:${(h - h0) * 2 * ROW - (h === h0 ? 0 : 8)}px">${pad(h)}:00</span>`;
+        html += '</div>';
+        for (let d = 0; d < 7; d++) {
+          const a = from + d * DAY;
+          html += `<div style="position:relative;height:${H}px;border-left:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0">`;
+          for (let i = 0; i < n; i++) {
+            const t = a + h0 * HOUR + i * SLOT, off = !rsv.loaded || t + SLOT <= now || busy(t, t + SLOT);
+            html += `<button type="button" ${off ? 'disabled tabindex="-1"' : ''} data-t="${t}" aria-label="${dayLabel(a)} ${hm(t, a)} 예약 신청" class="${t + SLOT <= now ? 'bg-slate-50' : off ? '' : 'hover:bg-blue-50'}" style="position:absolute;left:0;right:0;width:100%;top:${i * ROW}px;height:${ROW}px;border-top:1px solid ${i % 2 ? '#F1F5F9' : '#E2E8F0'}"></button>`;
+          }
+          [...rsv.rows].sort((x, y) => x.ok - y.ok).forEach((r) => { // 확정된 예약이 위에 오게
+            const s = Math.max(r.s, a + h0 * HOUR), e = Math.min(r.e, a + h1 * HOUR); if (s >= e) return;
+            const y = (s - a - h0 * HOUR) / SLOT * ROW, hh = (e - s) / SLOT * ROW;
+            html += `<div style="position:absolute;left:3px;right:3px;top:${y + 1}px;height:${Math.max(12, hh - 2)}px;border-radius:6px;padding:2px 6px;overflow:hidden;font-size:11px;line-height:15px;font-weight:600;pointer-events:none;${r.ok ? 'background:#003876;color:#fff' : 'background:#FDE7C3;color:#7A4B00;border:1px solid #D99A2B'}">${hm(Math.max(r.s, a), a)}–${hm(Math.min(r.e, a + DAY), a)}${hh >= 36 ? `<br>${r.ok ? '예약됨' : '승인 대기'}` : ''}</div>`;
+          });
+          html += '</div>';
+        }
+        $('rsvGrid').innerHTML = html + '</div>';
+      }
+
+      function openReserveForm(t) {
+        const eq = reserveEq(); if (!eq) return;
+        rsv.day = dayStart(t); $('rsvDone').classList.add('hidden');
+        const opts = (a, b) => { let o = ''; for (let i = a; i <= b; i++) o += `<option value="${i}">${hm(rsv.day + i * SLOT, rsv.day)}</option>`; return o; };
+        const i = Math.round((t - rsv.day) / SLOT);
+        $('rsvStart').innerHTML = opts(0, 47); $('rsvEnd').innerHTML = opts(1, 48); $('rsvStart').value = i;
+        $('rsvEnd').value = i + 2 <= 48 && !busy(t + SLOT, t + 2 * SLOT) ? i + 2 : i + 1;
+        $('rsvFormTitle').textContent = `${eq.nameKo} · ${dayLabel(rsv.day)}`;
+        $('rsvForm').classList.remove('hidden'); checkReserve(); $('rsvForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('rsvName').focus({ preventScroll: true });
+      }
+
+      function checkReserve() {
+        const s = rsv.day + $('rsvStart').value * SLOT, e = rsv.day + $('rsvEnd').value * SLOT;
+        const why = e <= s ? '종료 시간이 시작 시간보다 늦어야 합니다.' : e <= Date.now() ? '이미 지난 시간입니다.' : busy(s, e) ? '다른 예약과 시간이 겹칩니다.' : '';
+        $('rsvWarn').textContent = why; $('rsvWarn').classList.toggle('hidden', !why);
+        return why ? null : { s, e };
+      }
+
+      const kstText = (t) => new Date(t + KST).toISOString().slice(0, 16).replace('T', ' ');
+
+      // 메일 링크(#r=예약번호.열쇠). #뒤의 값은 웹 서버로 전송되지 않는다.
+      async function openDecision() {
+        const m = /^#r=([0-9a-f]{32})\.([0-9a-f]{64})$/.exec(location.hash); if (!m) return;
+        const auth = { id: m[1], token: m[2] };
+        history.replaceState(null, '', location.pathname + location.search); // 주소창과 방문 기록에 열쇠를 남기지 않는다
+        showView('decide'); $('decInfo').innerHTML = ''; $('decButtons').innerHTML = ''; $('decBadge').classList.add('hidden'); $('decReasonWrap').classList.add('hidden'); $('decMsg').textContent = '예약을 불러오는 중입니다...';
+        const draw = (x) => {
+          $('decTitle').textContent = x.role === 'manager' ? '예약 승인' : '내 예약';
+          $('decBadge').textContent = x.status; $('decBadge').classList.remove('hidden');
+          $('decInfo').innerHTML = [['장비', x.equip], ['시간', `${x.start} ~ ${x.end}`], ['이용자', `${x.name} (${x.email})`], ['사용 목적', x.purpose || '-']].map(([k, v]) => `<dt class="text-slate-500">${k}</dt><dd class="font-semibold text-slate-900 break-words min-w-0">${esc(v)}</dd>`).join('');
+          $('decReasonWrap').classList.toggle('hidden', x.role !== 'manager' || !x.can.length);
+          $('decButtons').innerHTML = '';
+          x.can.forEach((to) => {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = to === '취소' ? '예약 취소' : to;
+            b.className = 'h-11 px-6 rounded-lg text-sm font-semibold disabled:opacity-50 ' + (to === '승인' ? 'bg-[#003876] text-white hover:bg-[#002855]' : 'border border-rose-300 text-rose-700 bg-white hover:bg-rose-50');
+            b.addEventListener('click', async () => {
+              if (to === '취소' && !confirm('이 예약을 취소할까요?')) return;
+              const all = [...$('decButtons').children]; all.forEach((y) => (y.disabled = true)); $('decMsg').textContent = '처리하는 중입니다...';
+              try { const { item } = await callServer({ action: 'decide', ...auth, to, reason: $('decReason').value }); draw(item); $('decMsg').textContent = `${to} 처리했습니다. ` + (item.mailFailed ? '다만 알림 메일은 보내지 못했습니다. 직접 알려 주세요.' : '상대방에게 메일로 알렸습니다.'); }
+              catch (err) { all.forEach((y) => (y.disabled = false)); $('decMsg').textContent = err.message; }
+            });
+            $('decButtons').appendChild(b);
+          });
+          $('decMsg').textContent = x.can.length ? '' : '더 처리할 일이 없는 예약입니다.';
+        };
+        try { draw((await callServer({ action: 'view', ...auth })).item); } catch (err) { $('decMsg').textContent = err.message; }
+      }
+
+      function initReserve() {
+        rsv.week = weekStart(Date.now()); fillReserveEquipments();
+        const go = (w) => { rsv.week = w; renderSchedule(); };
+        $('navReserveBtn').addEventListener('click', () => { showView('reserve'); loadSchedule(); });
+        $('rsvEquipment').addEventListener('change', loadSchedule);
+        $('rsvPrev').addEventListener('click', () => go(rsv.week - 7 * DAY));
+        $('rsvNext').addEventListener('click', () => go(rsv.week + 7 * DAY));
+        $('rsvToday').addEventListener('click', () => { rsv.week = weekStart(Date.now()); loadSchedule(); });
+        $('rsvAllDay').addEventListener('change', renderSchedule);
+        $('rsvGrid').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b && !b.disabled) openReserveForm(Number(b.dataset.t)); });
+        ['rsvStart', 'rsvEnd'].forEach((id) => $(id).addEventListener('change', checkReserve));
+        $('rsvForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const eq = reserveEq(), t = checkReserve(), name = $('rsvName').value.trim(), email = $('rsvEmail').value.trim();
+          if (!eq || !t || !name || !email) return;
+          $('rsvSubmit').disabled = true; $('rsvSubmit').textContent = '신청하는 중...';
+          try {
+            await callServer({ action: 'reserve', id: eq.id, name, email, purpose: $('rsvPurpose').value, start: kstText(t.s), end: kstText(t.e) });
+            await loadSchedule();
+            $('rsvDone').textContent = `${eq.nameKo} ${kstText(t.s)} ~ ${kstText(t.e)} 예약을 신청했습니다. 담당자가 처리하면 ${email}(으)로 메일이 갑니다.`;
+            $('rsvDone').classList.remove('hidden'); $('rsvDone').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } catch (err) { $('rsvWarn').textContent = err.message; $('rsvWarn').classList.remove('hidden'); }
+          finally { $('rsvSubmit').disabled = false; $('rsvSubmit').textContent = '예약 신청하기'; }
+        });
+        window.addEventListener('hashchange', openDecision); openDecision();
+      }
+
+      // 장비 목록은 구글 시트의 '장비' 탭이 기준이다. 불러오지 못하면 기본 목록을 쓴다.
+      async function loadEquipments() {
+        if (!GOOGLE_SHEET_URL.trim()) return;
+        try {
+          const { rows } = await callServer({ action: 'equipment' });
+          if (!rows?.length) return;
+          const base = Object.fromEntries(EQUIPMENTS.map((eq) => [eq.id, eq]));
+          const code = $('equipmentSelect').value;
+          const sub = $('subUnitSelect').value;
+          EQUIPMENTS.splice(0, EQUIPMENTS.length, ...rows.map((r) => {
+            const b = base[r.id] || { groupCode: r.id, groupName: r.nameKo, unitLabel: '', imageUrl: makeSvgThumb(esc(r.nameEn || r.nameKo), esc(r.model || '')) };
+            return { ...b, ...r, groupName: b.unitLabel ? b.groupName : r.nameKo };
+          }));
+          populateEquipmentDropdowns();
+          fillReserveEquipments();
+          $('equipmentSelect').value = code;
+          if ($('equipmentSelect').selectedIndex < 0) $('equipmentSelect').value = '';
+          handleEquipmentChange();
+          if (sub) { $('subUnitSelect').value = sub; updatePreview(getSelectedEquipment()); }
+        } catch (err) { console.error(err); }
+      }
+
+      function init() {
+        populateEquipmentDropdowns();
+        loadEquipments();
+
+        $('brandLogoHome').addEventListener('click', () => showView('user'));
+        $('navUserBtn').addEventListener('click', () => showView('user'));
+        initReserve();
+        $('navAdminBtn').addEventListener('click', () => {
+          if (isAdmin) showView('admin');
+          else {
+            $('adminPasswordInput').value = '';
+            $('loginErrorMsg').classList.add('hidden');
+            showView('login');
+          }
+        });
+        $('cancelAdminLoginBtn').addEventListener('click', () => showView('user'));
+        $('logoutAdminBtn').addEventListener('click', () => {
+          isAdmin = false;
+          adminPw = '';
+          logs = [];
+          renderAdminTable();
+          showView('user');
+          showToast('로그아웃되었습니다.', 'info');
+        });
+
+        $('subTabLogsBtn').addEventListener('click', () => switchSubTab('logs'));
+        $('subTabStatsBtn').addEventListener('click', () => switchSubTab('stats'));
+        $('subTabEquipmentBtn').addEventListener('click', () => switchSubTab('equipment'));
+
+        $('equipmentSelect').addEventListener('change', handleEquipmentChange);
+        $('subUnitSelect').addEventListener('change', () => updatePreview(getSelectedEquipment()));
+        $('startDateTime').addEventListener('input', updateHoursDisplay);
+        $('endDateTime').addEventListener('input', updateHoursDisplay);
+        $('userAffiliationSelect').addEventListener('change', handleAffiliationChange);
+
+        $('adminSearchInput').addEventListener('input', renderAdminTable);
+        $('adminEquipmentFilter').addEventListener('change', renderAdminTable);
+        $('adminCategoryFilter').addEventListener('change', renderAdminTable);
+        if ($('syncGoogleSheetBtn')) {
+          $('syncGoogleSheetBtn').addEventListener('click', syncFromGoogleSheet);
+        }
+        $('exportExcelBtn').addEventListener('click', exportExcel);
+
+        $('resetFormBtn').addEventListener('click', () => {
+          setTimeout(() => {
+            handleEquipmentChange();
+            updateHoursDisplay();
+            handleAffiliationChange();
+          }, 0);
+        });
+
+        $('adminLoginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = e.target.querySelector('button[type="submit"]');
+          const pw = $('adminPasswordInput').value;
+          btn.disabled = true;
+          btn.textContent = '확인 중...';
+          try {
+            const { rows } = await callServer({ action: 'logs', password: pw });
+            adminPw = pw;
+            isAdmin = true;
+            logs = rows.map((r) => ({ ...r, durationHours: Number(r.durationHours || 0) }));
+            $('loginErrorMsg').classList.add('hidden');
+            showView('admin');
+            showToast(`관리자 로그인 완료 (운영일지 ${logs.length}건)`);
+          } catch (err) {
+            $('loginErrorMsg').textContent = err.message;
+            $('loginErrorMsg').classList.remove('hidden');
+          } finally {
+            $('adminPasswordInput').value = '';
+            btn.disabled = false;
+            btn.textContent = '로그인';
+          }
+        });
+
+        $('logForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const eq = getSelectedEquipment();
+          if (!eq) {
+            showToast('장비(및 세부 장비)를 선택해 주세요.', 'error');
+            return;
+          }
+          const hrs = calcHours($('startDateTime').value, $('endDateTime').value);
+          if (hrs === null || hrs <= 0) {
+            $('timeErrorText').classList.remove('hidden');
+            showToast('사용 시작/종료 일시를 확인해 주세요.', 'error');
+            return;
+          }
+          if (!e.target.checkValidity()) {
+            e.target.reportValidity();
+            return;
+          }
+
+          const affVal = $('userAffiliationSelect').value;
+          let finalAff = affVal;
+          if (affVal === 'OTHER') {
+            finalAff = $('customAffiliationInput').value.trim();
+          } else if (DEPT_COLLEGES.includes(affVal)) {
+            finalAff = `${affVal} (${$('departmentInput').value.trim()})`;
+          }
+
+          const utilVal = $('eduUtilization').value.trim();
+          const newRecord = {
+            id: 'log-' + Date.now(),
+            submittedAt: new Date().toLocaleString('ko-KR'),
+            equipmentId: eq.id,
+            equipmentName: eq.nameKo,
+            professorName: eq.professor,
+            writerName: $('writerName').value.trim(),
+            startDateTime: $('startDateTime').value,
+            endDateTime: $('endDateTime').value,
+            durationHours: hrs,
+            usageCategory: $('usageCategory').value,
+            affiliation: finalAff,
+            orgType: $('orgType').value,
+            userName: $('userName').value.trim(),
+            userPhone: $('userPhone').value.trim(),
+            userEmail: $('userEmail').value.trim(),
+            sampleCount: Number($('sampleCount').value),
+            usageType: $('usageType').value,
+            eduUtilization: utilVal ? `${utilVal}%` : '',
+            purposeNote: $('purposeNote').value.trim()
+          };
+
+          const form = e.target;
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            await callServer({ action: 'submit', record: newRecord });
+          } catch (err) {
+            showToast(err.message + ' 입력한 내용은 그대로 남아 있습니다.', 'error');
+            return;
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+          showToast('운영일지가 저장되었습니다.');
+
+          form.reset();
+          handleEquipmentChange();
+          updateHoursDisplay();
+          handleAffiliationChange();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
