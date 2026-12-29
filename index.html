@@ -60,12 +60,12 @@
           예약 현황
         </button>
         <button id="navUserBtn" type="button"
-          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-[#003876] text-white shrink-0 whitespace-nowrap">
+          class="hidden px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-[#003876] text-white shrink-0 whitespace-nowrap">
           운영일지 작성
         </button>
         <button id="navAdminBtn" type="button"
           class="px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 hover:text-[#003876] shrink-0 whitespace-nowrap">
-          관리자 페이지
+          담당자·관리자
         </button>
       </nav>
     </div>
@@ -75,7 +75,7 @@
   <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
     <!-- ==================== 1. 이용자 폼 화면 ==================== -->
-    <section id="userView" class="fade-in space-y-6">
+    <section id="userView" class="hidden fade-in space-y-6">
 
       <!-- 메인 배너 (Solid #003876 Ajou Navy) -->
       <div class="rounded-xl bg-[#003876] text-white p-6 sm:p-7 shadow-sm">
@@ -399,7 +399,7 @@
     </section>
 
     <!-- ==================== 예약 현황 화면 ==================== -->
-    <section id="reserveView" class="hidden fade-in space-y-4">
+    <section id="reserveView" class="fade-in space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div>
           <h2 class="text-xl font-bold text-slate-900">장비 예약 현황</h2>
@@ -459,13 +459,13 @@
     <section id="adminLoginView" class="hidden fade-in max-w-md mx-auto py-8">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-5 bg-[#003876] text-white">
-          <h2 class="text-lg font-bold">관리자 로그인</h2>
-          <p class="text-xs text-blue-100 mt-1">운영일지 통합 관리를 위해 비밀번호를 입력해 주세요.</p>
+          <h2 class="text-lg font-bold">담당자·관리자 로그인</h2>
+          <p class="text-xs text-blue-100 mt-1">장비 담당자는 운영일지를 작성할 수 있고, 관리자는 전체 기록을 볼 수 있습니다.</p>
         </div>
         <form id="adminLoginForm" class="p-6 space-y-4">
           <div>
             <label for="adminPasswordInput" class="block text-sm font-semibold text-slate-700 mb-1.5">비밀번호</label>
-            <input type="password" id="adminPasswordInput" required placeholder="관리자 비밀번호 입력"
+            <input type="password" id="adminPasswordInput" required placeholder="비밀번호 입력"
               class="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#003876]/20 focus:border-[#003876]" />
             <p id="loginErrorMsg" class="hidden mt-1.5 text-xs font-semibold text-rose-600">비밀번호가 일치하지 않습니다.</p>
           </div>
@@ -651,7 +651,7 @@
     (() => {
       'use strict';
 
-      const GOOGLE_SHEET_URL = 'https://script.google.com/a/macros/ajou.ac.kr/s/AKfycbwDZvAM1kdUFsUkr26AjsHEfrD90v5Fw6HGzen2t6zIxlGj3Ke3YmlxcxPrXszCbEgk2Q/exec'; // Apps Script에서 새로 배포한 웹 앱 주소(…/exec)를 넣으세요
+      const GOOGLE_SHEET_URL = ''; // Apps Script에서 새로 배포한 웹 앱 주소(…/exec)를 넣으세요
       const DEPT_COLLEGES = [
         '아주대학교 자연과학대학',
         '아주대학교 공과대학',
@@ -688,7 +688,7 @@
       ];
 
       let logs = [];
-      let isAdmin = false;
+      let isAdmin = false, isStaff = false; // 화면 표시용. 실제 권한은 서버가 비밀번호로 확인한다
       let adminPw = ''; // 로그인한 동안 메모리에만 보관
       const charts = { eqCount: null, categoryRatio: null, usageType: null, monthlyHours: null };
 
@@ -869,7 +869,8 @@
 
         const activeBtn = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-[#003876] text-white';
         const idleBtn = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 hover:text-[#003876]';
-        $('navUserBtn').className = view === 'user' ? activeBtn : idleBtn;
+        $('navUserBtn').className = (view === 'user' ? activeBtn : idleBtn) + (isAdmin || isStaff ? '' : ' hidden');
+        $('navAdminBtn').textContent = isAdmin ? '관리자 페이지' : isStaff ? '로그아웃' : '담당자·관리자';
         $('navReserveBtn').className = view === 'reserve' ? activeBtn : idleBtn;
         $('navAdminBtn').className = view === 'admin' || view === 'login' ? activeBtn : idleBtn;
 
@@ -1261,7 +1262,7 @@
             });
             $('decButtons').appendChild(b);
           });
-          $('decMsg').textContent = x.can.length ? '' : '더 처리할 일이 없는 예약입니다.';
+          $('decMsg').textContent = x.can.length ? '' : x.status === '만료' ? '기한이 지나 만료된 신청이라 승인되지 않았습니다. 필요하면 다시 신청해야 합니다.' : '더 처리할 일이 없는 예약입니다.';
         };
         try { draw((await callServer({ action: 'view', ...auth })).item); } catch (err) { $('decMsg').textContent = err.message; }
       }
@@ -1319,26 +1320,26 @@
         populateEquipmentDropdowns();
         loadEquipments();
 
-        $('brandLogoHome').addEventListener('click', () => showView('user'));
+        const goHome = () => { showView('reserve'); loadSchedule(); };
+        const logout = () => {
+          isAdmin = isStaff = false; adminPw = ''; logs = [];
+          renderAdminTable(); $('logForm').reset(); handleEquipmentChange(); updateHoursDisplay(); handleAffiliationChange();
+          goHome(); showToast('로그아웃되었습니다.', 'info');
+        };
+        $('brandLogoHome').addEventListener('click', goHome); showView('reserve');
         $('navUserBtn').addEventListener('click', () => showView('user'));
         initReserve();
         $('navAdminBtn').addEventListener('click', () => {
           if (isAdmin) showView('admin');
+          else if (isStaff) logout();
           else {
             $('adminPasswordInput').value = '';
             $('loginErrorMsg').classList.add('hidden');
             showView('login');
           }
         });
-        $('cancelAdminLoginBtn').addEventListener('click', () => showView('user'));
-        $('logoutAdminBtn').addEventListener('click', () => {
-          isAdmin = false;
-          adminPw = '';
-          logs = [];
-          renderAdminTable();
-          showView('user');
-          showToast('로그아웃되었습니다.', 'info');
-        });
+        $('cancelAdminLoginBtn').addEventListener('click', goHome);
+        $('logoutAdminBtn').addEventListener('click', logout);
 
         $('subTabLogsBtn').addEventListener('click', () => switchSubTab('logs'));
         $('subTabStatsBtn').addEventListener('click', () => switchSubTab('stats'));
@@ -1373,6 +1374,8 @@
           btn.disabled = true;
           btn.textContent = '확인 중...';
           try {
+            const { role } = await callServer({ action: 'login', password: pw });
+            if (role === 'staff') { adminPw = pw; isStaff = true; $('loginErrorMsg').classList.add('hidden'); showView('user'); showToast('로그인했습니다. 운영일지를 작성할 수 있습니다.'); return; }
             const { rows } = await callServer({ action: 'logs', password: pw });
             adminPw = pw;
             isAdmin = true;
@@ -1443,7 +1446,7 @@
           const submitBtn = form.querySelector('button[type="submit"]');
           if (submitBtn) submitBtn.disabled = true;
           try {
-            await callServer({ action: 'submit', record: newRecord });
+            await callServer({ action: 'submit', password: adminPw, record: newRecord });
           } catch (err) {
             showToast(err.message + ' 입력한 내용은 그대로 남아 있습니다.', 'error');
             return;
